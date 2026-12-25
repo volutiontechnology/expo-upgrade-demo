@@ -10,9 +10,14 @@ on:
         description: Use the app once on an emulator (adds about 5 minutes)
         type: boolean
         default: true
+      update_from:
+        description: Run number of an older build; installs it first, then updates it and checks that saved data is still there
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: android-${{ github.ref }}
@@ -53,6 +58,9 @@ jobs:
           echo "| Gradle release build | $((SECONDS - s)) s |" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Sign with a throwaway key and check the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_FROM: ${{ inputs.update_from }}
         run: |
           s=$SECONDS; mkdir -p out; OUT="android/app/build/outputs"
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
@@ -66,6 +74,11 @@ jobs:
           jarsigner -keystore "$KS" -storepass:env KP -keypass:env KP out/trial.aab trial >/dev/null
           "$BT/zipalign" -f -P 16 4 "$OUT/apk/release/app-release.apk" out/trial.apk
           "$BT/apksigner" sign --ks "$KS" --ks-pass env:KP --key-pass env:KP --ks-key-alias trial out/trial.apk
+          # Android only updates an app that has the same signature, so the older build gets this run's key too.
+          if [[ "$UPDATE_FROM" =~ ^[0-9]+$ ]]; then
+            gh run download "$UPDATE_FROM" -R "$GITHUB_REPOSITORY" -n trial-build -D "$RUNNER_TEMP/old"
+            "$BT/apksigner" sign --ks "$KS" --ks-pass env:KP --key-pass env:KP --ks-key-alias trial "$RUNNER_TEMP/old/trial.apk"
+          fi
           rm -f "$KS"
           jarsigner -verify out/trial.aab | grep -q "jar verified"
           "$BT/apksigner" verify --print-certs out/trial.apk | head -3
@@ -100,7 +113,7 @@ jobs:
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/scripts/smoke.sh out/trial.apk out/smoke
+          script: bash .github/scripts/smoke.sh out/trial.apk out/smoke "$RUNNER_TEMP/old/trial.apk"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && inputs.smoke

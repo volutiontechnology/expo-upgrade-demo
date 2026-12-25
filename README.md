@@ -12,6 +12,7 @@ Start it under Actions > android > Run workflow. It then:
 2. builds the release files: an AAB (the format Google Play takes) and an APK (for a phone)
 3. signs both with a key made in that run and deleted right after
 4. uses every part of the app once on an Android emulator and takes pictures
+5. if you give it the number of an older run, installs that version first, updates it and checks that the saved plant is still there
 
 The time of each step is on the run's summary page.
 

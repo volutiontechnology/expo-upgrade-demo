@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Install an APK on the running emulator and use every part of the app once. Fails if a part does not work, or if the app
-# crashes or leaves the front. Usage: smoke.sh <apk> <output folder>
+# crashes or leaves the front. With an older APK, first checks that an update keeps the saved data.
+# Usage: smoke.sh <apk> <output folder> [older apk with the same signature]
 set -uo pipefail
-APK=$1; OUT=$2; mkdir -p "$OUT"; RC=0
+APK=$1; OUT=$2; OLD=${3:-}; mkdir -p "$OUT"; RC=0
 AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt2"
 PKG=$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
 [ -n "$PKG" ] || { echo "no package name in $APK"; exit 1; }
@@ -34,7 +35,15 @@ PY
 }
 start() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 10; }
 
-adb install -r "$APK" || exit 1
+if [ -f "$OLD" ]; then
+  adb install -r "$OLD" || exit 1
+  start; press "Add sample plant"; expect "Basil" "The old version saves a plant"; shot 0-old-version
+  adb install -r "$APK" || exit 1
+  start; expect "Basil" "The plant is still there after the update"; shot 0-updated
+  adb shell pm clear "$PKG" >/dev/null
+else
+  adb install -r "$APK" || exit 1
+fi
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 start; shot 1-start

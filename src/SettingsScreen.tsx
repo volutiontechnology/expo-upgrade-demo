@@ -1,6 +1,6 @@
-import { Audio } from 'expo-av';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { loadPlants } from './storage';
 import { Button, styles } from './ui';
@@ -8,25 +8,24 @@ import { Button, styles } from './ui';
 export default function SettingsScreen() {
   const [status, setStatus] = useState('Ready');
 
+  const player = useAudioPlayer(require('../assets/drop.wav'));
+  const { didJustFinish, error } = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    if (error) setStatus(`Sound failed: ${error}`);
+    else if (didJustFinish) setStatus('Sound finished');
+  }, [didJustFinish, error]);
+
+  // The player stays at the end after a sound, so go back to the start first.
   const play = async () => {
-    try {
-      const { sound } = await Audio.Sound.createAsync(require('../assets/drop.wav'));
-      sound.setOnPlaybackStatusUpdate((state) => {
-        if (state.isLoaded && state.didJustFinish) {
-          setStatus('Sound finished');
-          sound.unloadAsync();
-        }
-      });
-      await sound.playAsync();
-    } catch (error) {
-      setStatus(`Sound failed: ${error}`);
-    }
+    await player.seekTo(0);
+    player.play();
   };
 
   const backup = async () => {
     try {
       const file = new File(Paths.document, 'plants.json');
-      file.write(JSON.stringify(await loadPlants()));
+      await file.write(JSON.stringify(await loadPlants()));
       setStatus(`Backup saved, ${JSON.parse(await file.text()).length} plants`);
     } catch (error) {
       setStatus(`Backup failed: ${error}`);

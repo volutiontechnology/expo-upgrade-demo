@@ -41,7 +41,7 @@ function Home() {
 export default function App() {
   return (
     <NavigationContainer>
-      <StatusBar backgroundColor="#1F6F43" barStyle="dark-content" translucent={false} />
+      <StatusBar barStyle="dark-content" />
       <Stack.Navigator>
         <Stack.Screen name="Home" component={Home} options={{ headerShown: false }} />
         <Stack.Screen name="Plant" component={PlantScreen} />

@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
-import { FlatList, InteractionManager, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { loadPlants, savePlants } from './storage';
 import type { Plant, RootStack } from './types';
 import { Button, styles } from './ui';
@@ -14,10 +14,10 @@ export default function PlantsScreen() {
 
   useEffect(() => {
     // Wait until the opening animation is over before reading the storage.
-    const task = InteractionManager.runAfterInteractions(() => {
+    const task = requestIdleCallback(() => {
       loadPlants().then(setPlants);
     });
-    return () => task.cancel();
+    return () => cancelIdleCallback(task);
   }, []);
 
   const add = () => {
