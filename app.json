@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Plant Care Demo",
+    "slug": "expo-upgrade-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.volutiontechnology.expoupgradedemo"
+    },
+    "android": {
+      "package": "com.volutiontechnology.expoupgradedemo",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#1F6F43"
+      }
+    },
+    "plugins": [
+      "expo-notifications",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "targetSdkVersion": 35
+          }
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
